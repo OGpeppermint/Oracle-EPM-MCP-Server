@@ -1,6 +1,6 @@
 # Authentication and authorization roadmap
 
-Last reviewed: 2026-08-12
+Last reviewed: 2026-12-11
 
 This roadmap covers authentication and authorization for a commercially deployed Oracle EPM NSPB MCP server. The single-environment server now includes native authoring and purpose-specific rule/ruleset execution; those tools do not implement the incoming authentication or authorization controls planned here. Generic job submission remains unavailable.
 
@@ -15,7 +15,7 @@ An inbound MCP token must never be forwarded to Oracle. These tokens have differ
 
 - Deploy the HTTP MCP endpoint at a stable public HTTPS origin.
 - Create an integrated resource application for the MCP server.
-- Define an audience and least-privilege scopes such as `epm.read`; keep future write and administration scopes separate.
+- Define an audience and separate least-privilege scopes for reads, authoring, deployment, execution, and data writes. These are planned incoming MCP policies; no such scope checks exist in the current server.
 - Use Authorization Code with PKCE `S256`, exact redirect URIs, and only required grant types.
 - Publish OAuth Protected Resource Metadata and reference the authorization server metadata.
 - Return an RFC-compliant `401 Unauthorized` and `WWW-Authenticate` challenge for missing or invalid bearer tokens.
@@ -28,9 +28,9 @@ An inbound MCP token must never be forwarded to Oracle. These tokens have differ
 - **Implemented:** configure approved browser origins with `MCP_ALLOWED_ORIGINS`; incoming-request authentication remains separate from the browser-origin allowlist.
 - Log safe authentication outcomes and subject identifiers, never tokens, secrets, or passwords.
 - Test each target MCP host with pre-registered or dynamic client registration; do not assume compatibility.
-- Keep local `stdio` transport environment-authenticated and free of browser OAuth behavior.
+- Keep local `stdio` transport separate from inbound HTTP OAuth. Its outbound Oracle identity may use Basic credentials or the implemented local browser sign-in flow.
 
-Expected configuration:
+Proposed configuration (not implemented environment settings):
 
 | Setting | Purpose |
 | --- | --- |
@@ -38,7 +38,7 @@ Expected configuration:
 | `IDCS_DOMAIN_URL` | Identity Domain discovery and JWKS base URL. |
 | `IDCS_ISSUER` | Exact accepted JWT issuer. |
 | `IDCS_AUDIENCE` | Required MCP resource audience. |
-| `IDCS_REQUIRED_SCOPES` | Minimum scopes required for the read-only tools. |
+| `IDCS_REQUIRED_SCOPES` | Proposed baseline scopes; a separate per-tool policy must distinguish read, authoring, deployment, execution, and data-write access. |
 
 Release tests must cover absent and malformed tokens, invalid signatures, wrong issuer or audience, expired and not-yet-valid tokens, insufficient scopes, key rotation, unavailable discovery/JWKS services, and successful requests.
 
@@ -61,7 +61,8 @@ The local single-user server now supports an in-memory Authorization Code + PKCE
 - Choose user-delegated Oracle access, tenant service accounts, or a documented combination per tool category.
 - Map MCP scopes and application roles explicitly; never infer Oracle permissions from an unverified claim.
 - Establish whether the product uses one vendor-managed Identity Domain with federation, customer-owned domains, or both.
-- Keep job, rule, write, and administration permissions unavailable until separately designed and approved.
+- Map the existing native authoring, deployment, rule execution, and data-write tools to explicit incoming authorization policies before offering them through a protected hosted service. The current server relies on its configured Oracle identity's permissions; MCP annotations are informational.
+- Treat validation with `VALIDATE_AND_DEPLOY`, POST form/dashboard exports, and import dry runs as potentially mutating when designing policies. Generic administrative job submission remains unavailable.
 
 ## References
 

@@ -1,6 +1,6 @@
 # Oracle EPM NSPB MCP roadmaps
 
-Last reviewed: 2026-10-26
+Last reviewed: 2026-12-11
 
 The project roadmap is separated by concern so endpoint scope, identity, and tenant architecture can evolve independently.
 
@@ -26,16 +26,16 @@ Status labels:
 - **Planned:** sequenced after its prerequisites.
 - **Deferred:** intentionally unavailable pending product and security design.
 
-### Milestone 1: read-only NSPB MCP foundation — Complete
+### Milestone 1: read-only NSPB MCP foundation — Complete (historical baseline)
 
 - HTTP Streamable MCP and local `stdio` transports.
 - Configurable HTTP listening address (`HOST`), hostname validation (`MCP_ALLOWED_HOSTS`), and a credential-free `GET /health` liveness endpoint.
 - Standard MCP interface for hosts and external clients, including the independently maintained Command Center.
-- Fourteen active tools covering API discovery, applications, summaries, plan types, dimensions, members, job inspection, substitution variables, data-slice export, and local connection status.
+- Fourteen tools at this milestone covering API discovery, applications, summaries, plan types, dimensions, members, job inspection, substitution variables, data-slice export, and local connection status. The current inventory is 52 tools.
 - Descriptive tool schemas and a complete [tool reference](tool-reference.md).
 - Explicit JSON request headers and endpoint-specific Application Summary compatibility handling.
 - Removal of unsupported recent-job collection retrieval after Oracle returned HTTP 405.
-- Removal of job and business-rule execution from the server.
+- Removal of generic job and business-rule execution at this milestone; purpose-specific rule/ruleset execution was subsequently added with native authoring.
 - Build, MCP contract, absence of GUI resources, and release-compliance verification.
 - GPLv3 licensing, third-party notices, license texts, and automated notice checks.
 
@@ -113,13 +113,17 @@ Release gate: successful customer acceptance testing, recoverability exercise, c
 
 Release gate: automated isolation tests prove that no tool, UI action, cache, retry, error, log, metric, export, or support path can cross tenant boundaries.
 
-### Milestone 8: controlled feature expansion — Deferred
+### Milestone 8: native authoring — Implemented; further administration — Deferred
 
 Native rule/ruleset, form, and dashboard operations were added for the current single-environment server on 2026-12-11 with purpose-specific schemas, side-effect annotations, validation, diagnostic preservation, and ambiguous-timeout handling. They do not complete the preceding inbound authentication or tenant-isolation milestones. Evaluate further administrative expansion alongside those controls.
+
+The implementation adds 18 rule/ruleset tools, 10 form tools, and 9 dashboard tools. Verification passed with 108 automated tests, 52-tool stdio discovery, TypeScript compilation, dependency-notice checks, and diff checks. Tests use synthetic configuration and mocked Oracle responses; no live tenant validation or Docker redeployment was performed. See [authoring tools](authoring-tools.md) for usage and limitations.
 
 Generic job submission remains disabled. Rule/ruleset execution is available only through tools that fix the job type and instruct callers to inspect completion. Snapshot/LCM operations remain outside the active server.
 
 ## Cross-roadmap dependency order
+
+This is the planned commercial deployment sequence. The current single-environment implementation already includes native authoring and constrained rule execution.
 
 ```text
 Read-only MCP foundation
@@ -129,7 +133,7 @@ Read-only MCP foundation
   -> tenant-context refactor and registry
   -> dedicated commercial deployment
   -> pooled multi-tenant SaaS
-  -> controlled write/administrative expansion
+  -> further administrative expansion
 ```
 
 ## Project-level decisions
@@ -140,4 +144,4 @@ Read-only MCP foundation
 - Hosting region, residency, retention, recovery, encryption-key, and support commitments.
 - Control-plane database, cache, queue, secrets, and observability services.
 - Product packaging, pricing, quotas, support tiers, and service-level objectives.
-- Whether job, rule, write, and administrative functionality is part of the long-term product scope.
+- Which implemented authoring and execution tools belong in each commercial offering, and whether additional administrative job types should be added.

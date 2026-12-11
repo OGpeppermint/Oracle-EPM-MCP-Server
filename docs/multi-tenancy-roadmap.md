@@ -1,8 +1,10 @@
 # Multi-tenancy roadmap
 
-Last reviewed: 2026-08-12
+Last reviewed: 2026-12-11
 
 This roadmap covers the transition from a single Oracle environment to dedicated or pooled commercial tenant deployments. Authentication prerequisites are in [authentication-roadmap.md](authentication-roadmap.md).
+
+The current 52-tool server uses one configured Oracle origin and identity. Supplying `application` selects an application within that connection; it does not select a tenant or provide tenant isolation. Native authoring modules use the same connection model as the existing discovery tools.
 
 ## Phase 1: dependency-injected tenant context
 
@@ -74,6 +76,7 @@ Support suspension, reauthorization, secret rotation, issuer/client migration, c
 - Suspension and revocation take effect within documented bounds.
 - Key rotation and token-refresh races remain available and isolated.
 - MCP hosts and external clients never receive server-side Oracle credentials, Oracle tokens, or tenant secrets.
+- Authorization covers rule packages, deployment/deletion scopes, form/dashboard IDs, persisted component keys, execution jobs, and data imports. Include validation-and-deploy and callback-running exports/dry runs in mutation tests. A partial or uncertain result must remain associated with the initiating tenant and identity.
 
 Use at least two deliberately similar tenants in unit, integration, and end-to-end negative tests. Require a deployment-level penetration test before pooled SaaS release.
 

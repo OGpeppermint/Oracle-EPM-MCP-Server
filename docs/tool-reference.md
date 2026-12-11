@@ -2,17 +2,17 @@
 
 Last reviewed: 2026-12-11
 
-The server exposes 52 active tools. This page describes the original 15 discovery, inspection, and login tools. The additional 37 native rule/ruleset, form, and dashboard tools are documented in [authoring tools and examples](authoring-tools.md), including schemas, lifecycle guidance, access requirements, side effects, and Oracle references.
+The server exposes 52 active tools. This page indexes every tool and describes the original 15 discovery, inspection, and login tools in detail. The 37 native rule/ruleset, form, and dashboard tools are documented in [authoring tools and examples](authoring-tools.md), including schemas, lifecycle guidance, access requirements, side effects, and Oracle references.
 
 ## Common behavior
 
-- Oracle credentials come only from the MCP server environment and are never accepted as tool arguments or returned in results.
+- Oracle authentication uses server-configured Basic credentials or server-managed tokens obtained through local Oracle browser sign-in. Credentials and tokens are never accepted as tool arguments or returned in results.
 - HTTP and stdio startup require a valid HTTPS Oracle origin and either Basic credentials or local OAuth configuration. Invalid configuration exits before a transport opens; startup validation makes no Oracle request. `EPM_APPLICATION` remains optional.
 - When an `application` argument is optional, omitting it uses `EPM_APPLICATION` from the server environment.
-- The 13 read-only Oracle API tools return model-readable text plus `structuredContent.data`, which contains Oracle's JSON response.
+- The original 13 read-only Oracle API tools return a text status message plus `structuredContent.data`, which contains Oracle's response. Native authoring tools additionally serialize their data/outcome payload in text content for clients that do not consume structured results.
 - `get-epm-connection-status` returns sanitized connection configuration and `checkedAt` directly in `structuredContent`.
 - Oracle API, authentication, authorization, timeout, and network failures return an MCP error result with safe text and a request ID. Raw Oracle error bodies, URLs, headers, parser exceptions, and stack traces are excluded.
-- Tool results include `_meta.requestId`; failures also include `_meta.errorCode`. HTTP calls share the ID returned in the `X-Request-Id` response header; stdio calls receive independent IDs. Match IDs to the JSON application logs on stderr.
+- Results from tool handlers include `_meta.requestId`; caught operation failures also include `_meta.errorCode`. Authoring `needs_review` results retain their Oracle data and need not include an error code. SDK input-validation failures may occur before handler metadata is assigned. HTTP handler results share the ID returned in the `X-Request-Id` response header; stdio calls receive independent IDs. Match IDs to the JSON application logs on stderr.
 - `start-epm-login` begins a local browser sign-in. The other tools on this page are read-only in intent. `export-epm-data-slice` uses HTTP `POST` because Oracle's read API requires it, but it does not write Planning data. The authoring tools include mutations; consult their individual annotations and descriptions.
 - Oracle operations share a configurable 30-second total deadline across attempts and retry waits. Eligible GET requests retry transient network failures and HTTP 429/502/503/504 up to twice, with exponential backoff, jitter, and respect for `Retry-After`. POST exports, authentication/permission errors, invalid responses, and size-limit failures are not retried.
 - Oracle response bodies are limited to 5 MiB by default, counted as decoded bytes while downloading. An oversized response is cancelled and returned as `EPM_RESPONSE_TOO_LARGE`, without partial data. Use pagination, field selection, or a narrower data slice. See the [configuration reference](../README.md#oracle-request-limits-and-retries) for settings and bounds.
@@ -36,6 +36,64 @@ The server exposes 52 active tools. This page describes the original 15 discover
 | `export-epm-data-slice` | Read a targeted multidimensional Planning grid. | Model |
 | `get-epm-connection-status` | Check sanitized local connection configuration without calling Oracle. | Model |
 | `start-epm-login` | Open local Oracle browser sign-in with PKCE; return the authorization URL as a fallback. | Model |
+
+### Rule and ruleset tools (18)
+
+All are visible to MCP clients. See [rule inputs and lifecycle](authoring-tools.md#rules-and-rulesets-18-tools) for detailed contracts.
+
+| Tool | Functionality |
+| --- | --- |
+| `list-epm-rule-packages` | Discover Calculation Manager rules for a plan type. |
+| `get-epm-rule-package` | Retrieve a saved rule package, script, and variables. |
+| `create-epm-rule-package` | Save a new native JSON rule package. |
+| `replace-epm-rule-package` | Replace an existing rule package. |
+| `validate-epm-rule-package` | Validate supplied JSON; optionally import and deploy. |
+| `validate-epm-saved-rule` | Validate a saved rule with optional CALCSCRIPT prompt substitutions; optionally deploy. |
+| `deploy-epm-rule` | Deploy a saved rule to Planning without executing it. |
+| `delete-epm-rule` | Delete from an explicit Calculation Manager/Planning scope. |
+| `run-epm-business-rule` | Submit execution of a deployed rule; returns a job result to poll. |
+| `list-epm-ruleset-packages` | Discover Calculation Manager rulesets. |
+| `get-epm-ruleset-package` | Retrieve a ruleset package and ordered steps. |
+| `create-epm-ruleset-package` | Save a new native JSON ruleset package. |
+| `replace-epm-ruleset-package` | Replace an existing ruleset package. |
+| `validate-epm-ruleset-package` | Validate supplied ruleset JSON; optionally import and deploy. |
+| `validate-epm-saved-ruleset` | Validate a saved ruleset; optionally deploy. |
+| `deploy-epm-ruleset` | Deploy a saved ruleset without executing it. |
+| `delete-epm-ruleset` | Delete a ruleset from an explicit repository scope. |
+| `run-epm-business-ruleset` | Submit deployed ruleset execution with applicable runtime prompts. |
+
+### Form tools (10)
+
+See [form layouts and data operations](authoring-tools.md#forms-10-tools) for exact inputs, omission semantics, and callback effects.
+
+| Tool | Functionality |
+| --- | --- |
+| `list-epm-forms` | Discover and filter form objects with pagination. |
+| `get-epm-form-definition` | Retrieve saved layout and associations with enriched properties by default. |
+| `create-epm-form` | Create a form from a complete native definition. |
+| `update-epm-form` | Update selected properties; a supplied grid rebuilds the layout. |
+| `replace-epm-form` | Replace the complete supported form definition. |
+| `delete-epm-form` | Delete a form definition. |
+| `get-epm-form-data` | Read a form-defined grid through GET. |
+| `export-epm-form-data` | Export data through POST and execute configured load rules. |
+| `import-epm-form-data` | Submit cells and execute applicable save activities. |
+| `find-epm-forms-by-slices` | Find forms covering required member intersections. |
+
+### Dashboard tools (9)
+
+See [dashboard definitions and data operations](authoring-tools.md#dashboards-9-tools) for component-key handling and partial-result semantics.
+
+| Tool | Functionality |
+| --- | --- |
+| `list-epm-dashboards` | Discover objects using the historical Composite Form object type. |
+| `get-epm-dashboard-definition` | Retrieve settings, layout, sources, and persisted component keys. |
+| `create-epm-dashboard` | Create a dashboard from native JSON. |
+| `update-epm-dashboard` | Update selected dashboard properties. |
+| `replace-epm-dashboard` | Replace a complete supported dashboard definition. |
+| `update-epm-dashboard-component` | Update one component by its persisted key. |
+| `delete-epm-dashboard` | Delete a dashboard definition. |
+| `export-epm-dashboard-data` | Export selected/all supported components and execute load callbacks. |
+| `import-epm-dashboard-data` | Save writable form-backed components and execute save callbacks. |
 
 ## Discovery and application context
 
@@ -190,11 +248,19 @@ Retrieves detailed processing records for an existing Planning import or export 
 
 Checks local server configuration without calling Oracle. Takes no arguments and returns sanitized `connection` and ISO 8601 `checkedAt` fields. Missing variables appear in `connection.missing`. Safe to retry and read-only.
 
-`connection.configured` and `connection.missing` cover `EPM_BASE_URL`, `EPM_USERNAME`, and `EPM_PASSWORD`. An absent default `EPM_APPLICATION` does not make the connection unconfigured; application-specific calls can pass an explicit application.
+`connection.authMode` identifies `basic` or `oauth`. Basic configuration requires `EPM_BASE_URL`, `EPM_USERNAME`, and `EPM_PASSWORD`; OAuth requires `EPM_BASE_URL`, `EPM_OAUTH_DOMAIN_URL`, `EPM_OAUTH_CLIENT_ID`, and `EPM_OAUTH_SCOPE`. `connection.configured` and `connection.missing` reflect that mode. An absent default `EPM_APPLICATION` does not make the connection unconfigured; application-specific calls can pass an explicit application.
+
+`connection.signedIn` reports local authentication readiness. In OAuth mode, configuration can be complete before browser sign-in. Neither this flag nor `configured` proves that Oracle will accept the identity or authorize a particular tool; this check does not contact Oracle.
 
 The username is masked consistently for email, domain-qualified, and plain service accounts: at most two initial characters are retained, followed by `****`; accounts of one or two characters return `****`.
 
 The Command Center GUI, maintained in a separate repository, calls these standard MCP tools over HTTP. The MCP server exposes no UI resources or app-only tools.
+
+### `start-epm-login`
+
+Takes no arguments and begins the configured local single-user Oracle OAuth flow. Opens the Oracle authorization page when possible and returns `structuredContent.data.authorizationUrl` as a fallback. Complete sign-in in the browser, then call `get-epm-connection-status` to check `signedIn`. This tool changes local authentication state and is not annotated read-only.
+
+It requires `EPM_AUTH_MODE=oauth` and the registered Oracle public-client configuration described in the [setup guide](../README.md#local-oracle-browser-sign-in). It works with HTTP or stdio transport, uses a loopback callback, and keeps tokens in server memory. Restarting the server requires signing in again. This outbound Oracle flow does not authenticate incoming MCP clients.
 
 ## Rule execution and unavailable generic jobs
 

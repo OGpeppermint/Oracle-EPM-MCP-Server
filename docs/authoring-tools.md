@@ -15,6 +15,19 @@ The server exposes 37 native Oracle Planning tools in addition to its original 1
 - Annotations describe side effects; they do not enforce permissions or ask for confirmation. Oracle enforces the configured identity's roles and artifact permissions. Incoming MCP client authentication remains separate planned work. Annotations are conservative: validation tools are marked mutating because they also support `VALIDATE_AND_DEPLOY`.
 - Input validation catches structural mistakes, not semantic validity against a live application. Nested extensible objects preserve additional documented Oracle properties. Some bounded contracts reject unknown fields. Use the exposed schema and Oracle reference for the exact accepted shape.
 
+`isError` alone does not distinguish a rejected request from a partially completed operation. Inspect `structuredContent` when present: a `needs_review` result can contain saved cells and callback failures together, and need not include `_meta.errorCode`. Caught HTTP/transport failures instead provide safe error guidance and usually no Oracle response payload. SDK validation failures may occur before handler metadata is assigned. Normalization warnings in a returned `warnings` array are preserved but do not, by themselves, set `needs_review`; inspect them even when `isError` is false.
+
+For example, an import can return a payload like the following with `isError: true`:
+
+```json
+{
+  "data": { "numAcceptedCells": 1, "numRejectedCells": 2 },
+  "outcome": "needs_review"
+}
+```
+
+Treat accepted and rejected cells separately; resubmitting the whole operation could repeat callbacks or additive writes. These counters are illustrative, not a complete response schema.
+
 These contracts were checked against Oracle documentation and mocked requests. They have not been exercised against a live tenant. Endpoint availability, scripts, dimensions, members, folders, and permissions must be checked in your environment.
 
 ## Rules and rulesets: 18 tools
@@ -164,4 +177,4 @@ Both operations may execute configured callbacks. Inspect aggregate `SUCCESS`, `
 
 `npm run verify:authoring` builds the server and checks every new tool through an in-memory MCP client against mocked Oracle responses. Tests cover wire contracts, published metadata, encoded names, payload preservation, omission semantics, validation/deployment outcomes, partial failures, structural rejection before network calls, and non-retried uncertain writes. `npm run release:check` adds existing configuration, logging, OAuth, shutdown, Oracle-client, HTTP, stdio, and dependency-notice checks.
 
-Rebuild/restart the server, or rebuild its container image, to load these tools. This source change does not redeploy a running Docker stack. Refresh MCP tool discovery in the client after restarting. Generic job submission and LCM/snapshot operations remain unavailable.
+Rebuild/restart the server, or rebuild its container image and recreate its container, to load these tools. This source change does not redeploy a running Docker stack. Refresh MCP tool discovery in the client after restarting and confirm 52 tools. See [updating an existing installation](../README.md#updating-an-existing-installation). Generic job submission and LCM/snapshot operations remain unavailable.

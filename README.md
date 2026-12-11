@@ -15,6 +15,12 @@ When an MCP client launches Node directly, use `node --env-file-if-exists=/absol
 
 Oracle credentials and OAuth tokens are used only by the server.
 
+### Updating an existing installation
+
+After updating the checkout, run `npm ci --include=dev` and `npm run build`, then restart the process that runs this server. No new `.env` variables are required for the rule, form, and dashboard tools. For Docker, rebuild the image from the updated checkout and recreate the server container using your existing deployment configuration; restarting a container with the old image does not load the new code.
+
+Reconnect the MCP client or refresh its tool discovery and confirm that `tools/list` returns 52 tools. `npm run verify:mcp` checks the local checkout over stdio; it does not verify the image currently running in Docker. See [the tool index](docs/tool-reference.md#tool-summary) and [authoring examples](docs/authoring-tools.md). Deployment and live Oracle validation are separate from the mocked release checks.
+
 ### Local Oracle browser sign-in
 
 For a local single-user server, an Identity Domain administrator must register a **public** OAuth client that allows Authorization Code with PKCE and Refresh Token. Grant it the EPM service-specific resource scope, register the exact loopback redirect URI `http://127.0.0.1:3002/oauth/epm/callback` (or your chosen callback port), and configure the EPM service's secondary audience as its base URL with token refresh enabled. The signed-in Oracle user needs the EPM roles required by the tools they call. [Oracle EPM OAuth setup](https://docs.oracle.com/en/cloud/saas/enterprise-performance-management-common/prest/authentication_oath.html) and [Oracle authorization-code flow](https://docs.oracle.com/en-us/iaas/Content/Identity/api-getstarted/AuthCodeGT.htm) describe the identity-domain setup.
@@ -104,7 +110,7 @@ After successful cleanup the process exits normally. If the deadline expires, re
 
 Application logs are JSON lines on stderr in both HTTP and stdio modes. Stdio stdout contains only MCP protocol messages. Events include startup and shutdown, HTTP request completion, tool completion, and safe failures. Logs contain timestamps, severity, operation names, HTTP status where available, durations, and request IDs. HTTP routes are recorded as `/mcp`, `/health`, or `other`; query strings, request bodies, arguments, headers, Oracle response bodies, raw exception messages, and stack traces are excluded.
 
-Every HTTP response includes a server-generated UUID in `X-Request-Id`, including hostname/origin rejections and JSON parser errors. Incoming request ID headers are not reused or logged. Tool results include `_meta.requestId`; tool failures also include `_meta.errorCode` and the request ID in their text. HTTP tool results share the HTTP response's ID, while stdio tool calls receive separate IDs. Browser clients can read `X-Request-Id` through CORS.
+Every HTTP response includes a server-generated UUID in `X-Request-Id`, including hostname/origin rejections and JSON parser errors. Incoming request ID headers are not reused or logged. Results from tool handlers include `_meta.requestId`; caught operation failures also include `_meta.errorCode` and the request ID in their text. Authoring results flagged `needs_review` retain Oracle diagnostics and a request ID but need not have an error code. SDK input-validation failures can occur before the handler and need not contain handler metadata. HTTP tool results share the HTTP response's ID, while stdio tool calls receive separate IDs. Browser clients can read `X-Request-Id` through CORS.
 
 For example, an Oracle authentication failure produces a log shaped like:
 
@@ -140,7 +146,7 @@ Run `npm run verify:oracle` to check retry eligibility and budgets, exponential 
 
 ## Continuous integration
 
-[The CI workflow](.github/workflows/ci.yml) runs on pushes, pull requests, and manual dispatch from GitHub's Actions tab. Each run checks Node.js 22 and 24 on Ubuntu and Windows. Every matrix job installs the locked dependencies with `npm ci --include=dev --no-audit --no-fund`, then runs `npm run release:check`, which generates `dist/`, checks third-party notices, and runs the configuration, shutdown, logging, Oracle-client, stdio, and HTTP verification.
+[The CI workflow](.github/workflows/ci.yml) runs on pushes, pull requests, and manual dispatch from GitHub's Actions tab. Each run checks Node.js 22 and 24 on Ubuntu and Windows. Every matrix job installs the locked dependencies with `npm ci --include=dev --no-audit --no-fund`, then runs `npm run release:check`, which generates `dist/`, checks third-party notices, and runs configuration, shutdown, logging, Oracle-client, OAuth, native-authoring, stdio, and HTTP verification.
 
 CI requires no repository secrets, Oracle credentials, or committed `.env` file. Tests supply synthetic settings and use mocks or local connection-status calls. The workflow uses a read-only repository token, disables persisted checkout credentials, pins actions to release commit hashes, and cancels superseded runs on the same branch or pull request. Jobs have a ten-minute timeout, and a failure in one matrix job does not cancel the others.
 
