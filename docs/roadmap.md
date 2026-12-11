@@ -6,13 +6,13 @@ The project roadmap is separated by concern so endpoint scope, identity, and ten
 
 | Roadmap | Scope |
 | --- | --- |
-| [Endpoint roadmap](endpoint-roadmap.md) | Active Oracle EPM tools, deferred endpoints, removed job and rule execution, and APIs outside the current NSPB scope. |
+| [Endpoint roadmap](endpoint-roadmap.md) | Active Oracle EPM tools, native authoring and rule execution, deferred generic jobs, and APIs outside the current NSPB scope. |
 | [Authentication and authorization roadmap](authentication-roadmap.md) | Inbound MCP OAuth with Oracle IDCS/OCI IAM, outbound Oracle EPM OAuth, token boundaries, secrets, and authentication test requirements. |
 | [Multi-tenancy roadmap](multi-tenancy-roadmap.md) | Tenant context, registry, routing, isolation, onboarding, operational controls, release gates, and commercial deployment progression. |
 
 The roadmaps share these constraints:
 
-- Read-only exploration is active; rule creation, job execution, and business-rule execution remain disabled.
+- Discovery and inspection are active alongside native rule/ruleset, form, and dashboard operations. Purpose-specific rule execution is supported; generic job submission and snapshot-based rule creation remain unavailable. See [authoring tools](authoring-tools.md).
 - An inbound MCP access token must never be passed through to Oracle EPM.
 - Tenant identity must be established from trusted routing and verified authorization context, never from a tool argument.
 - Higher-risk write and administrative operations require separate design, authorization, confirmation, and testing before activation.
@@ -39,7 +39,7 @@ Status labels:
 - Build, MCP contract, absence of GUI resources, and release-compliance verification.
 - GPLv3 licensing, third-party notices, license texts, and automated notice checks.
 
-Exit state: the project operates as a single-environment, read-only MCP server with an optional GUI maintained in a separate repository. See the [endpoint roadmap](endpoint-roadmap.md).
+Historical exit state: a single-environment, read-only MCP foundation with an optional GUI in a separate repository. Native authoring and constrained rule execution were added on 2026-12-11; see the [endpoint roadmap](endpoint-roadmap.md) for current coverage.
 
 Verification baseline completed on 2026-10-17 using Node.js 24.22.0 and npm 11.19.1: a clean `npm ci --include=dev` installation and `npm run release:check` passed. This covers TypeScript compilation, notices for 93 production packages and five license families, discovery of all 14 read-only tools over stdio, and HTTP health, hostname validation, and MCP connectivity. Notice checks also passed with Windows CRLF line endings. These checks do not call Oracle or validate live Oracle credentials.
 
@@ -115,9 +115,9 @@ Release gate: automated isolation tests prove that no tool, UI action, cache, re
 
 ### Milestone 8: controlled feature expansion — Deferred
 
-Consider additional endpoints only after the preceding authorization and tenant controls exist. Prioritize frequently used read-only APIs before writes. Any mutation should have a purpose-specific tool schema, least-privilege scope, validation, explicit confirmation where appropriate, idempotency/ambiguous-timeout behavior, audit events, and tenant isolation tests.
+Native rule/ruleset, form, and dashboard operations were added for the current single-environment server on 2026-12-11 with purpose-specific schemas, side-effect annotations, validation, diagnostic preservation, and ambiguous-timeout handling. They do not complete the preceding inbound authentication or tenant-isolation milestones. Evaluate further administrative expansion alongside those controls.
 
-Job submission and business-rule execution remain disabled. Their future inclusion requires a separate approved design and does not follow automatically from completing OAuth or multi-tenancy.
+Generic job submission remains disabled. Rule/ruleset execution is available only through tools that fix the job type and instruct callers to inspect completion. Snapshot/LCM operations remain outside the active server.
 
 ## Cross-roadmap dependency order
 

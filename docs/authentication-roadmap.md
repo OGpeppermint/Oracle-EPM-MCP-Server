@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-08-12
 
-This roadmap covers authentication and authorization for a commercially deployed Oracle EPM NSPB MCP server. It does not reactivate job or business-rule execution.
+This roadmap covers authentication and authorization for a commercially deployed Oracle EPM NSPB MCP server. The single-environment server now includes native authoring and purpose-specific rule/ruleset execution; those tools do not implement the incoming authentication or authorization controls planned here. Generic job submission remains unavailable.
 
 ## Two independent authorization relationships
 

@@ -1,6 +1,6 @@
 # Oracle EPM NSPB endpoint roadmap
 
-Last reviewed: 2026-10-26
+Last reviewed: 2026-12-11
 
 This file is the persistent inventory of Oracle Cloud EPM endpoints intentionally implemented or deferred in the MCP server. The scope is Oracle Planning/Planning Modules functionality applicable to NSPB plus shared Cloud EPM Platform and Infrastructure APIs that a Planning environment can use.
 
@@ -33,24 +33,25 @@ For detailed functionality, use cases, arguments, returns, visibility, and side 
 | `get-epm-substitution-variable` | `GET /HyperionPlanning/rest/v3/applications/{application}/substitutionvariables/{name}` | Retrieve one variable. |
 | `export-epm-data-slice` | `POST /HyperionPlanning/rest/v3/applications/{application}/plantypes/{plantype}/exportdataslice` | Read a targeted JSON data grid. |
 
-The former command-center request `GET .../jobs?limit=12` was removed on 2026-08-12 after it produced HTTP 405 Method Not Allowed. Oracle documents the collection route for `POST` job execution and documents read-only status retrieval by identifier at `GET .../jobs/{jobId}`; the server now uses only the documented read-only job routes.
+The server also exposes 37 native rule/ruleset, form, and dashboard tools. Their full method/path inventory, schemas, examples, and side effects are in [authoring-tools.md](authoring-tools.md). These include native authoring, validation, deployment, rule/ruleset execution, definition CRUD, component updates, object discovery, form slice matching, and form/dashboard data operations. Together with connection status and local sign-in, the total is 52 tools.
+
+The former command-center request `GET .../jobs?limit=12` was removed on 2026-08-12 after it produced HTTP 405 Method Not Allowed. Oracle documents collection `POST` for job execution and `GET .../jobs/{jobId}` for status. The server uses only documented job routes: purpose-specific rule/ruleset submission and existing job-status/details retrieval.
 
 The Application Summary endpoint has a narrow compatibility fallback for NSPB tenants that return HTTP 406 to Oracle's documented `Accept: application/json`: the server retries that same read-only GET once with `Accept: */*` and accepts JSON or Markdown/plain text. This fallback does not apply to any other endpoint.
 
-## Removed: rule creation
+## Removed: snapshot-based rule creation
 
-The `create-epm-rule` tool, Oracle upload/import orchestration, and local snapshot builder were removed on 2026-12-11.
+The `create-epm-rule` tool, Oracle upload/import orchestration, and local snapshot builder were removed on 2026-12-11. New `create-epm-rule-package` and `create-epm-ruleset-package` tools use native Calculation Manager JSON endpoints and do not restore snapshot functionality.
 
-## Intentionally deferred: job and business-rule execution
+## Intentionally deferred: generic job execution
 
-Job submission was removed from the active server and UI on 2026-08-12. The read-only tools for job-definition discovery, status polling by job ID, and processing details remain implemented. Undocumented recent-job collection retrieval is also disabled.
+Generic job submission was removed from the active server and UI on 2026-08-12. On 2026-12-11, purpose-specific `run-epm-business-rule` and `run-epm-business-ruleset` tools were added with fixed job types, prompt inputs, side-effect descriptions, and ambiguous-outcome handling. Read-only job discovery, status polling, and processing details remain implemented. Undocumented recent-job collection retrieval remains disabled.
 
 | Deferred MCP tool | Oracle method and path | Reason deferred |
 | --- | --- | --- |
 | `execute-epm-job` | `POST /HyperionPlanning/rest/v3/applications/{application}/jobs` | Generic job submission can calculate, import, clear, refresh, restructure, export, or otherwise change application state. Restore only with reviewed job-specific schemas, authorization policy, explicit confirmation, and ambiguous-timeout handling. |
-| `run-epm-business-rule` | Same jobs endpoint with `jobType=Rules` | Business rules can modify Planning data, and runtime prompts are customer-defined. Restore only with rule discovery/validation and deliberate execution controls. |
 
-Neither deferred tool is registered with MCP or callable by any MCP client. `scripts/verify-mcp.mjs` asserts that both names remain absent.
+The generic tool is not registered. `scripts/verify-mcp.mjs` asserts the exact supported tool inventory, including the two constrained rule execution tools.
 
 ## Deferred: next likely additions
 
@@ -61,7 +62,6 @@ These are useful but either write data/metadata, need specialized payload design
 - Clear Data Slice
 - Import Data Slice
 - Export Planning Data to a repository file
-- Export Form Data
 - Add Member (requires a dynamic-child-enabled parent and prior cube refresh)
 - Retrieve Child Job Status Details
 - List Library Documents
@@ -98,7 +98,7 @@ These are useful but either write data/metadata, need specialized payload design
 
 ## Deferred operations sharing the job-execution endpoint
 
-These documented Planning operations share the currently disabled job-execution endpoint. They are not available through this MCP server. Retain this inventory for future, strongly typed tools with operation-specific safety controls:
+These documented Planning operations share the jobs endpoint but have no exposed submission tool. Only rule and ruleset submission is implemented. Retain this inventory for future, strongly typed tools with operation-specific controls:
 
 - Administration Mode
 - Auto Predict
@@ -130,8 +130,6 @@ These documented Planning operations share the currently disabled job-execution 
 - Optimize Aggregation
 - Plan Type Map
 - Restructure Cube
-- Rules
-- Ruleset
 - Sort Members
 
 ## Deferred: shared Cloud EPM Infrastructure APIs

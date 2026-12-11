@@ -1,6 +1,6 @@
-# Oracle EPM NSPB MCP Server
+# Oracle EPM MCP Server
 
-MCP server for Oracle EPM Planning / NSPB. It exposes application discovery, metadata exploration, substitution variables, targeted data slices, existing-job inspection, sanitized connection status, and scoped Calculation Manager rule creation. Job and business-rule execution remain disabled.
+MCP server for Oracle EPM Planning / NSPB. It exposes application discovery, metadata exploration, substitution variables, data slices, job inspection, and native JSON operations for Calculation Manager rules/rulesets, forms, and dashboards. Rules can be authored, validated, deployed, and executed through separate purpose-specific tools.
 
 ## Setup
 
@@ -34,6 +34,7 @@ The Command Center GUI is maintained in the separate `NSPB-Command-Center` repos
 - `src/shutdown.ts` handles HTTP shutdown signals, connection draining, and resource cleanup.
 - `src/logging.ts` provides JSON logging and request correlation.
 - `src/server.ts` defines the MCP tools.
+- `src/authoring/` defines rule, form, and dashboard tools, schemas, and outcome handling.
 - `src/oracle-client.ts` handles Oracle requests, deadlines, retries, response limits, and cancellation.
 - `src/oracle-oauth.ts` handles local browser sign-in, PKCE, token refresh, and the loopback callback.
 - `scripts/` contains MCP verification and dependency-notice tooling.
@@ -115,9 +116,15 @@ Oracle failures return safe HTTP-status guidance or stable codes such as `EPM_NE
 
 ## API coverage and validation
 
-The server exposes 15 tools: 14 read-only tools and `start-epm-login` for local Oracle browser sign-in. Rule creation, snapshot upload/import, and generic job or business-rule execution are not exposed. See [the tool reference](docs/tool-reference.md) for arguments and results.
+The server exposes 52 tools: the original 15 discovery, inspection, and login tools plus 37 native rule/ruleset, form, and dashboard tools. These additions include authoring, validation, deployment, rule execution, and form/dashboard data import/export. The former snapshot-based `create-epm-rule`, snapshot upload/import, and generic `execute-epm-job` remain absent. See [the tool reference](docs/tool-reference.md) and [authoring tools and examples](docs/authoring-tools.md).
 
-Run `npm run check` for TypeScript validation and `npm run verify:mcp` to build and verify tool discovery, connection status, disabled execution tools, and absence of GUI resources over a real MCP stdio connection.
+No new environment settings are needed. Tools use the existing Oracle identity and optional `EPM_APPLICATION`. Access depends on that identity's Oracle roles and artifact permissions; MCP annotations describe side effects and do not enforce authorization or confirmation. Incoming MCP authentication is still separate planned work. Native endpoint availability and permissions must be verified on the target tenant before operational use.
+
+Authoring tools return Oracle's response intact in `structuredContent.data` and in JSON text for clients that only consume text content. `outcome` is `response_received`, `submitted`, or `needs_review`; it never substitutes for checking Oracle diagnostics or polling a job. Validation failures and partial saves are flagged as MCP errors without discarding response data. Writes are never automatically retried, and ambiguous transport failures include an inspect-before-retry warning. POST form/dashboard exports and even import dry runs may execute load rules that change data.
+
+Run `npm run check` for TypeScript validation and `npm run verify:mcp` to build and verify all 52 tools, their side-effect annotations, connection status, and absence of legacy snapshot tools, generic job execution, and GUI resources over a real MCP stdio connection.
+
+Run `npm run verify:authoring` for mocked API contract tests covering every new tool's method, route, query, body and schema, special characters, enriched form settings, partial outcomes, validation/deployment results, input rejection, and uncertain write outcomes. These tests are included in `npm run release:check`; they do not contact an Oracle tenant or validate scripts against a real cube.
 
 Run `npm run verify:http` to build and run named HTTP transport tests on temporary ports, with both an explicit browser allowlist and an empty list. Coverage includes health, hostname and origin restrictions, CORS/preflight, SDK connectivity, Accept/Content-Type negotiation, parser and JSON-RPC errors, unknown methods/tools and invalid arguments, protocol negotiation and version headers, empty notification/response acknowledgments, GET stream cancellation, DELETE and unsupported methods, stateless concurrent clients reusing RPC IDs, request IDs, private-value exclusion, and recovery after rejected requests. A test-only fixture blocks and fails verification on any attempted Oracle fetch; no real Oracle calls or credentials are used. These checks are included in `npm run release:check`.
 

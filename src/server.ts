@@ -5,6 +5,7 @@ import { getRequestId, log, withRequestContext } from "./logging.js";
 import { epmRequest, EpmOperationError } from "./oracle-client.js";
 import { beginOracleLogin, oracleLoginStatus } from "./oracle-oauth.js";
 import { oracleAuthMode } from "./config.js";
+import { registerAuthoringTools } from "./authoring/index.js";
 
 const connectionSchema = z.object({
   configured: z.boolean().describe("True only when all required Oracle EPM environment variables are present on the MCP server."),
@@ -99,7 +100,7 @@ async function observeTool(label: string, action: () => CallToolResult | Promise
     const requestId = getRequestId()!;
     try {
       const result = await action();
-      log("info", "mcp.tool.completed", { operation: label, outcome: "success", durationMs: Math.round((performance.now() - started) * 100) / 100 });
+      log(result.isError ? "warn" : "info", "mcp.tool.completed", { operation: label, outcome: result.isError ? "needs_review" : "success", durationMs: Math.round((performance.now() - started) * 100) / 100 });
       return { ...result, _meta: { ...result._meta, requestId } };
     } catch (error) {
       const code = error instanceof EpmOperationError ? error.code : "UNEXPECTED_TOOL_ERROR";
@@ -327,7 +328,8 @@ export function createServer(): McpServer {
     annotations: readAnnotations,
   }, async ({ application, planType, gridDefinition, exportPlanningData }) => apiResult("Data slice export", () => epmRequest(planningPath(application, `/plantypes/${encodeURIComponent(planType)}/exportdataslice`), { method: "POST", body: JSON.stringify({ gridDefinition, exportPlanningData: exportPlanningData ?? false }) })));
 
-  // Generic job and business-rule execution remain intentionally unregistered.
+  // Explicit rule/ruleset execution is supported; arbitrary generic job submission remains unavailable.
+  registerAuthoringTools(server, observeTool);
 
   server.registerTool("start-epm-login", {
     title: "Sign In to Oracle EPM",

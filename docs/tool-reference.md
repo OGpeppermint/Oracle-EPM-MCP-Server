@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-11
 
-The server exposes 15 active tools: 14 read-only tools and `start-epm-login`. Rule creation, job execution, and business-rule execution remain unavailable.
+The server exposes 52 active tools. This page describes the original 15 discovery, inspection, and login tools. The additional 37 native rule/ruleset, form, and dashboard tools are documented in [authoring tools and examples](authoring-tools.md), including schemas, lifecycle guidance, access requirements, side effects, and Oracle references.
 
 ## Common behavior
 
@@ -13,7 +13,7 @@ The server exposes 15 active tools: 14 read-only tools and `start-epm-login`. Ru
 - `get-epm-connection-status` returns sanitized connection configuration and `checkedAt` directly in `structuredContent`.
 - Oracle API, authentication, authorization, timeout, and network failures return an MCP error result with safe text and a request ID. Raw Oracle error bodies, URLs, headers, parser exceptions, and stack traces are excluded.
 - Tool results include `_meta.requestId`; failures also include `_meta.errorCode`. HTTP calls share the ID returned in the `X-Request-Id` response header; stdio calls receive independent IDs. Match IDs to the JSON application logs on stderr.
-- `start-epm-login` begins a local browser sign-in. Other tools are read-only in intent. `export-epm-data-slice` uses HTTP `POST` because Oracle's read API requires it, but it does not write Planning data.
+- `start-epm-login` begins a local browser sign-in. The other tools on this page are read-only in intent. `export-epm-data-slice` uses HTTP `POST` because Oracle's read API requires it, but it does not write Planning data. The authoring tools include mutations; consult their individual annotations and descriptions.
 - Oracle operations share a configurable 30-second total deadline across attempts and retry waits. Eligible GET requests retry transient network failures and HTTP 429/502/503/504 up to twice, with exponential backoff, jitter, and respect for `Retry-After`. POST exports, authentication/permission errors, invalid responses, and size-limit failures are not retried.
 - Oracle response bodies are limited to 5 MiB by default, counted as decoded bytes while downloading. An oversized response is cancelled and returned as `EPM_RESPONSE_TOO_LARGE`, without partial data. Use pagination, field selection, or a narrower data slice. See the [configuration reference](../README.md#oracle-request-limits-and-retries) for settings and bounds.
 
@@ -196,6 +196,6 @@ The username is masked consistently for email, domain-qualified, and plain servi
 
 The Command Center GUI, maintained in a separate repository, calls these standard MCP tools over HTTP. The MCP server exposes no UI resources or app-only tools.
 
-## Intentionally unavailable execution tools
+## Rule execution and unavailable generic jobs
 
-`execute-epm-job` and `run-epm-business-rule` are not active MCP tools. Their previous names, Oracle route, risks, and the job types that route can cover are preserved in [endpoint-roadmap.md](endpoint-roadmap.md). The verification suite fails if either name is accidentally exposed.
+`run-epm-business-rule` and `run-epm-business-ruleset` submit only their respective job types; see [authoring tools](authoring-tools.md). Poll their returned job IDs with `get-epm-job-status`. `execute-epm-job` remains unavailable, so arbitrary administrative jobs cannot be submitted through this server. The old snapshot-based `create-epm-rule` also remains removed. See [endpoint-roadmap.md](endpoint-roadmap.md) for the remaining deferred operations.

@@ -100,4 +100,4 @@ Suggested order:
 - Regions, residency, retention, backups, recovery, and customer-managed keys.
 - Database, queue, cache, and secret-store services.
 - Tenant pricing, quotas, and support model.
-- Whether write, administration, job, or business-rule tools will ever be offered; they remain deferred.
+- Which existing native authoring and rule-execution tools will be offered in a multi-tenant deployment, and with which per-tenant authorization policies. Generic administrative job submission remains deferred.
