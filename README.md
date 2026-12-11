@@ -19,7 +19,7 @@ Oracle credentials and OAuth tokens are used only by the server.
 
 For a local single-user server, an Identity Domain administrator must register a **public** OAuth client that allows Authorization Code with PKCE and Refresh Token. Grant it the EPM service-specific resource scope, register the exact loopback redirect URI `http://127.0.0.1:3002/oauth/epm/callback` (or your chosen callback port), and configure the EPM service's secondary audience as its base URL with token refresh enabled. The signed-in Oracle user needs the EPM roles required by the tools they call. [Oracle EPM OAuth setup](https://docs.oracle.com/en/cloud/saas/enterprise-performance-management-common/prest/authentication_oath.html) and [Oracle authorization-code flow](https://docs.oracle.com/en-us/iaas/Content/Identity/api-getstarted/AuthCodeGT.htm) describe the identity-domain setup.
 
-Set `EPM_AUTH_MODE=oauth`, `EPM_BASE_URL`, `EPM_OAUTH_DOMAIN_URL`, `EPM_OAUTH_CLIENT_ID`, and `EPM_OAUTH_SCOPE` in `.env`. The scope is the exact service-specific `urn:opc:serviceInstanceID=...urn:opc:resource:consumer::all` value from Oracle. Leave Basic username/password unset. Start the server, call `start-epm-login`, and finish Oracle sign-in in the opened browser. If no browser opens, follow the URL returned by the tool. `get-epm-connection-status` reports `signedIn: true` after the callback succeeds. Then use tools such as `create-epm-rule` normally.
+Set `EPM_AUTH_MODE=oauth`, `EPM_BASE_URL`, `EPM_OAUTH_DOMAIN_URL`, `EPM_OAUTH_CLIENT_ID`, and `EPM_OAUTH_SCOPE` in `.env`. The scope is the exact service-specific `urn:opc:serviceInstanceID=...urn:opc:resource:consumer::all` value from Oracle. Leave Basic username/password unset. Start the server, call `start-epm-login`, and finish Oracle sign-in in the opened browser. If no browser opens, follow the URL returned by the tool. `get-epm-connection-status` reports `signedIn: true` after the callback succeeds. Then use tools such as `list-epm-applications` normally.
 
 The callback listener binds only to `127.0.0.1`, on port `3002` by default, in both HTTP and stdio modes. `HOST` must also be loopback in HTTP OAuth mode. Access and refresh tokens live in server memory and are cleared on shutdown, so sign in again after restarting. Refresh is automatic while the session is valid. This local OAuth mode is for one trusted user; do not expose the MCP endpoint through a remote proxy. It does not add authentication for incoming MCP clients.
 
@@ -36,8 +36,6 @@ The Command Center GUI is maintained in the separate `NSPB-Command-Center` repos
 - `src/server.ts` defines the MCP tools.
 - `src/oracle-client.ts` handles Oracle requests, deadlines, retries, response limits, and cancellation.
 - `src/oracle-oauth.ts` handles local browser sign-in, PKCE, token refresh, and the loopback callback.
-- `src/create-rule.ts` orchestrates one rule snapshot upload and import.
-- `src/snapshot-*.ts` validates rule inputs and builds the LCM XML and ZIP entirely in memory.
 - `scripts/` contains MCP verification and dependency-notice tooling.
 - `docs/` contains the tool reference and server roadmaps.
 - `licenses/` and `THIRD_PARTY_NOTICES.md` contain server dependency license material.
@@ -59,7 +57,6 @@ The Command Center GUI is maintained in the separate `NSPB-Command-Center` repos
 | `EPM_REQUEST_TIMEOUT_MS` | Total Oracle operation deadline, including retries; defaults to `30000` milliseconds |
 | `EPM_MAX_RETRIES` | Additional attempts for eligible GET failures; defaults to `2`, or `0` to disable |
 | `EPM_MAX_RESPONSE_BYTES` | Maximum decoded Oracle response body size; defaults to `5242880` bytes (5 MiB) |
-| `EPM_CREATE_RULE_POLL_TIMEOUT_MS` | Maximum wait for each asynchronous upload extraction or import job; defaults to `300000` milliseconds (5 minutes) |
 | `PORT` | Optional HTTP port; defaults to `3001` |
 | `HOST` | HTTP listening address; defaults to `127.0.0.1` |
 | `MCP_ALLOWED_HOSTS` | Comma-separated permitted HTTP hostnames; defaults to `localhost,127.0.0.1,[::1]` |
@@ -118,9 +115,7 @@ Oracle failures return safe HTTP-status guidance or stable codes such as `EPM_NE
 
 ## API coverage and validation
 
-The server exposes 14 read-only tools and `create-epm-rule`. The create tool accepts a rule script, optional run-time prompt definitions, and explicit Script/Template dependencies. It builds an LCM snapshot with both Calculation Manager authoring and Planning rule artifacts in memory, uploads the ZIP with Oracle's v2 file API, imports the snapshot, and waits for the import result in one MCP call. The Planning artifact is included so the import can restore the rule to Planning; the result confirms import rather than independently checking deployment status. The tool does not run the rule. Import can affect a same-named artifact, so use a new rule name when creating a new rule. See [the tool reference](docs/tool-reference.md) for arguments and results.
-
-The snapshot builder runs in the Node process and makes no Oracle request or local pod access; no snapshot file is needed. A running import that exceeds the poll timeout returns an error with the Oracle job ID and an uncertain-outcome flag; check the job before retrying the create call. Keep the MCP HTTP endpoint limited to trusted clients because `create-epm-rule` writes to Oracle.
+The server exposes 15 tools: 14 read-only tools and `start-epm-login` for local Oracle browser sign-in. Rule creation, snapshot upload/import, and generic job or business-rule execution are not exposed. See [the tool reference](docs/tool-reference.md) for arguments and results.
 
 Run `npm run check` for TypeScript validation and `npm run verify:mcp` to build and verify tool discovery, connection status, disabled execution tools, and absence of GUI resources over a real MCP stdio connection.
 
@@ -135,10 +130,6 @@ Run `npm run verify:shutdown` to check idle shutdown, active MCP request drainin
 Run `npm run verify:logging` to check concurrent HTTP request correlation, sanitized Oracle errors, parser errors and early rejections, username masking, clean stdio communication, and successful JSON/Markdown tool results. Synthetic secrets and mocked Oracle responses verify that private values do not enter error results or application logs. These checks are included in `npm run release:check`.
 
 Run `npm run verify:oracle` to check retry eligibility and budgets, exponential backoff and jitter, `Retry-After`, shared deadlines and summary fallback, byte limits, stalled downloads, and cancellation during retry waits. Oracle requests are mocked; the checks make no live Oracle calls and are included in `npm run release:check`.
-
-Run `npm run verify:create-rule` to check the snapshot → upload → extraction → import sequence and failure/timeout reporting with a mocked Oracle client. This check is included in `npm run release:check` and does not contact Oracle. Live tenant import remains a separate acceptance test.
-
-Run `npm run verify:snapshot` to validate deterministic ZIP packaging, special-character paths, RTPs, explicit dependencies, and invalid-input handling in TypeScript. It is also included in `npm run release:check`.
 
 ## Continuous integration
 

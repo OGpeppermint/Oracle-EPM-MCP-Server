@@ -12,7 +12,7 @@ The project roadmap is separated by concern so endpoint scope, identity, and ten
 
 The roadmaps share these constraints:
 
-- Read-only exploration and the scoped `create-epm-rule` import are active; job and business-rule execution remain disabled.
+- Read-only exploration is active; rule creation, job execution, and business-rule execution remain disabled.
 - An inbound MCP access token must never be passed through to Oracle EPM.
 - Tenant identity must be established from trusted routing and verified authorization context, never from a tool argument.
 - Higher-risk write and administrative operations require separate design, authorization, confirmation, and testing before activation.

@@ -3,7 +3,6 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { getRequestId, log, withRequestContext } from "./logging.js";
 import { epmRequest, EpmOperationError } from "./oracle-client.js";
-import { createRule, createRuleInputSchema, CreateRuleError } from "./create-rule.js";
 import { beginOracleLogin, oracleLoginStatus } from "./oracle-oauth.js";
 import { oracleAuthMode } from "./config.js";
 
@@ -109,9 +108,8 @@ async function observeTool(label: string, action: () => CallToolResult | Promise
         operation: label, errorCode: code, status: error instanceof EpmOperationError ? error.status : undefined,
         durationMs: Math.round((performance.now() - started) * 100) / 100,
       });
-      const details = error instanceof CreateRuleError ? { error: error.details() } : undefined;
-      return { ...textResult(`${message} Request ID: ${requestId}.`, details, true),
-        _meta: { requestId, errorCode: code, ...(error instanceof CreateRuleError ? { stage: error.stage } : {}) } };
+      return { ...textResult(`${message} Request ID: ${requestId}.`, undefined, true),
+        _meta: { requestId, errorCode: code } };
     }
   });
 }
@@ -328,22 +326,6 @@ export function createServer(): McpServer {
     outputSchema: jsonDataOutputSchema,
     annotations: readAnnotations,
   }, async ({ application, planType, gridDefinition, exportPlanningData }) => apiResult("Data slice export", () => epmRequest(planningPath(application, `/plantypes/${encodeURIComponent(planType)}/exportdataslice`), { method: "POST", body: JSON.stringify({ gridDefinition, exportPlanningData: exportPlanningData ?? false }) })));
-
-  server.registerTool("create-epm-rule", {
-    title: "Create Oracle EPM Calculation Manager Rule",
-    description: [
-      "Create one Calculation Manager rule from script text and explicit run-time prompt/dependency definitions.",
-      "For Calc Script, provide definitions for every {PromptName} reference. Supply Script/Template bodies for every %Script(...) or %Template(...) macro reference. Groovy RTPs use a /*RTPS: {PromptName}*/ header near the top of the script.",
-      "In one call, build an LCM snapshot with Calculation Manager authoring and Planning rule artifacts, upload it to Oracle EPM, import it, and wait for the import result. Success confirms import, not an independently verified deployment status. This does not execute the rule.",
-      "The named rule and supplied dependencies are imported into the selected application/cube. An existing artifact with the same name may be affected by Oracle's import settings. Use a new name for create-only behavior.",
-    ].join("\n\n"),
-    inputSchema: createRuleInputSchema,
-    outputSchema: { data: z.json().describe("Completed import result, snapshot name, job IDs and packaged artifacts.") },
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
-  }, async (input) => observeTool("Rule creation", async () => {
-    const data = await createRule(input);
-    return textResult(`Rule ${data.ruleName} imported into ${data.application}/${data.planType}.`, { data });
-  }));
 
   // Generic job and business-rule execution remain intentionally unregistered.
 

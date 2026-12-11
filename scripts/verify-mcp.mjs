@@ -9,7 +9,6 @@ const expectedTools = [
   "list-epm-job-definitions", "get-epm-job-status", "get-epm-job-details",
   "list-epm-substitution-variables", "get-epm-substitution-variable", "export-epm-data-slice",
   "get-epm-connection-status",
-  "create-epm-rule",
   "start-epm-login",
 ];
 const client = new Client({ name: "oracle-epm-server-verifier", version: "1.0.0" });
@@ -30,7 +29,7 @@ try {
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(({ name }) => name).sort(), [...expectedTools].sort());
   for (const tool of tools) {
-    assert.equal(tool.annotations?.readOnlyHint, !["create-epm-rule", "start-epm-login"].includes(tool.name), `${tool.name} has the wrong read-only annotation`);
+    assert.equal(tool.annotations?.readOnlyHint, tool.name !== "start-epm-login", `${tool.name} has the wrong read-only annotation`);
     assert.equal(tool._meta?.ui, undefined, `${tool.name} must not link a GUI`);
     assert.equal(tool._meta?.["ui/resourceUri"], undefined);
   }
@@ -41,8 +40,10 @@ try {
   assert.ok(Array.isArray(result.structuredContent?.connection?.missing));
   assert.ok(Number.isFinite(Date.parse(result.structuredContent?.checkedAt)));
   assert.equal(result.structuredContent?.connection?.password, undefined);
-  assert.equal(tools.find(({ name }) => name === "create-epm-rule")?.annotations?.destructiveHint, true);
-  console.log(`Verified ${tools.length} MCP tools, including create-epm-rule, connection status, and absence of GUI resources and generic execution tools.`);
+  const removed = await client.callTool({ name: "create-epm-rule", arguments: {} });
+  assert.equal(removed.isError, true);
+  assert.match(removed.content[0].text, /not found/i);
+  console.log(`Verified ${tools.length} MCP tools, connection status, and absence of rule creation, GUI resources and generic execution tools.`);
 } finally {
   await client.close();
 }

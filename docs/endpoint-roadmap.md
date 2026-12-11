@@ -32,11 +32,14 @@ For detailed functionality, use cases, arguments, returns, visibility, and side 
 | `list-epm-substitution-variables` | `GET /HyperionPlanning/rest/v3/applications/{application}/substitutionvariables` | List application and plan-type scoped values. |
 | `get-epm-substitution-variable` | `GET /HyperionPlanning/rest/v3/applications/{application}/substitutionvariables/{name}` | Retrieve one variable. |
 | `export-epm-data-slice` | `POST /HyperionPlanning/rest/v3/applications/{application}/plantypes/{plantype}/exportdataslice` | Read a targeted JSON data grid. |
-| `create-epm-rule` | `POST /interop/rest/v2/files/upload`; `PATCH /interop/rest/v2/files/upload/{id}`; `POST /interop/rest/v2/files/upload/{id}/complete`; `GET /interop/rest/v2/status/jobs/{id}`; `POST /interop/rest/v2/snapshots/import`; `GET /interop/rest/v2/status/migration/{id}` | Upload and import one combined Calculation Manager and Planning rule snapshot, polling until Oracle reports success or failure. Does not execute the rule or independently verify deployment status. |
 
 The former command-center request `GET .../jobs?limit=12` was removed on 2026-08-12 after it produced HTTP 405 Method Not Allowed. Oracle documents the collection route for `POST` job execution and documents read-only status retrieval by identifier at `GET .../jobs/{jobId}`; the server now uses only the documented read-only job routes.
 
 The Application Summary endpoint has a narrow compatibility fallback for NSPB tenants that return HTTP 406 to Oracle's documented `Accept: application/json`: the server retries that same read-only GET once with `Accept: */*` and accepts JSON or Markdown/plain text. This fallback does not apply to any other endpoint.
+
+## Removed: rule creation
+
+The `create-epm-rule` tool, Oracle upload/import orchestration, and local snapshot builder were removed on 2026-12-11.
 
 ## Intentionally deferred: job and business-rule execution
 
